@@ -1,0 +1,154 @@
+/* 8.20 · The title screen's dusk, paper and brass, carried into the command rooms.
+   This layer changes materials and hierarchy only: no hitboxes, stacking or map colours. */
+:root{
+ --ui-surface:#203c35;--ui-raised:#294740;--ui-text:#f2f0e4;--ui-secondary:#c0cfc5;
+ --ui-accent:#e2c78b;--ui-selected:#35574a;--ui-border:#718b7a;
+ --ui-primary:#d8c18b;--ui-primary-text:#203c35;--ui-danger:#ffc2ae;--ui-danger-bg:#523b33;
+ --campaign-header:linear-gradient(105deg,#142e29,#203c35 65%,#344a3d);
+ --campaign-header-ink:#f2f0e4;--campaign-header-muted:#c0cfc5;--campaign-brass:#e2c78b;
+ --campaign-sheet:linear-gradient(135deg,#e2c78b05,transparent 44%);
+}
+:root[data-ui-theme="light"]{
+ --ui-surface:#eef0e5;--ui-raised:#e5e9dc;--ui-text:#203c35;--ui-secondary:#4e6257;
+ --ui-accent:#745725;--ui-selected:#dce5d5;--ui-border:#8c9e8f;
+ --ui-primary:#2d5447;--ui-primary-text:#fff8e7;--ui-danger:#963f32;--ui-danger-bg:#f0e2d5;
+ --campaign-sheet:linear-gradient(135deg,#fff9df55,transparent 48%);
+}
+body.command-theme{
+ --ink:var(--ui-text);--muted:var(--ui-secondary);--paper:var(--ui-surface);--panel:var(--ui-surface);
+ --paper-soft:var(--ui-raised);--inner-surface:var(--ui-raised);--line:var(--ui-border);
+ --inner-border:var(--ui-border);--inner-hover:var(--ui-selected);--inner-active:var(--ui-selected);
+ --inner-done:var(--ui-raised);--inner-working:color-mix(in srgb,var(--ui-raised) 88%,var(--ui-accent));
+ --inner-text:var(--ui-text);--red:var(--ui-danger);
+ --gold:var(--ui-accent);--olive:var(--ui-secondary);--desk-header:#203c35;--desk-header-text:#f2f0e4;
+ --desk-shadow:0 10px 24px #102b2626;
+}
+/* The dark green binding is the same in both palettes; the pages beneath it change. */
+body.command-workspace :is(.masthead,.time-bar){
+ background:var(--campaign-header);color:var(--campaign-header-ink);box-shadow:none;
+ border-color:#a58a53;
+}
+body.command-workspace .masthead{border-bottom:1px solid #bda46a}
+body.command-workspace .brand{font-family:var(--serif);font-weight:500;letter-spacing:.13em}
+body.command-workspace :is(.brand-year,.brand-emblem){color:var(--campaign-brass)}
+body.command-workspace .masthead .nav-button{font:500 13px var(--serif);color:#d8e1d6;letter-spacing:.04em}
+body.command-workspace .masthead .nav-button.active{color:#f4dca5;background:#e2c78b0d}
+body.command-workspace .masthead .nav-button.active::after{background:var(--campaign-brass)}
+body.command-workspace .masthead .nav-button:hover:not(:disabled){color:#fff5db;background:#e2c78b15}
+body.command-workspace .resource-bar{background:var(--campaign-sheet),var(--ui-surface)}
+body.command-workspace .resource strong{font-family:Georgia,var(--serif);font-weight:500}
+body.command-workspace .workspace-utility{background:var(--ui-raised);border-bottom:1px solid color-mix(in srgb,var(--ui-border) 48%,transparent)}
+body.command-workspace .map-toolbar{background:var(--campaign-sheet),var(--ui-surface)}
+body.command-workspace .map-options-bar{background:var(--ui-raised);border-color:var(--ui-border)}
+body.command-workspace .map-options-bar :is(button,select){background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border);border-radius:2px;box-shadow:none}
+body.command-workspace .map-options-bar button[aria-pressed="true"]{border-color:var(--ui-accent);box-shadow:inset 0 -2px var(--ui-accent)}
+body.command-workspace .map-toolbar :is(button,select),body.command-workspace .desk-popover>summary{border-radius:2px}
+body.command-workspace .map-primary-controls .service-view-tabs{border-radius:2px;background:transparent}
+body.command-workspace .desk-menu{background:var(--ui-surface);border-radius:3px;border-top:2px solid var(--ui-accent)}
+body.command-workspace :is(.management-panel,.intel-panel){
+ background:var(--campaign-sheet),var(--ui-surface);border-radius:3px;border-color:var(--ui-border);
+}
+body.command-workspace .panel-heading{
+ background:var(--ui-raised);border-bottom:1px solid var(--ui-border);font-weight:500;
+}
+body.command-workspace .panel-title,body.command-workspace .country-heading h1{
+ font:500 27px/1.35 var(--serif);letter-spacing:.04em;
+}
+body.command-workspace :is(.section-heading,.group-bar-label){color:var(--ui-secondary)}
+body.command-workspace .panel-view-tabs{background:var(--ui-surface);border-color:var(--ui-border);box-shadow:none}
+body.command-workspace :is(.panel-view-tabs,.filter-tabs,.military-tabs) button{
+ background:transparent;color:var(--ui-secondary);border-color:var(--ui-border);border-radius:2px;box-shadow:none;
+}
+body.command-workspace :is(.panel-view-tabs,.filter-tabs,.military-tabs) button.active{
+ background:var(--ui-selected);color:var(--ui-text);border-color:var(--ui-accent);box-shadow:inset 0 -2px var(--ui-accent);
+}
+body.command-workspace :is(.province-heading,.management-footer,.dispatch){background:var(--ui-raised);color:var(--ui-text);border-color:var(--ui-border)}
+body.command-workspace :is(.army-group-bar,.unit-command-bar,.situation-bar){
+ background:var(--campaign-sheet),var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border);box-shadow:none;
+}
+body.command-workspace :is(.army-group-shortcut,.group-edit-button,.select-army-button,.unit-command-buttons button){
+ background:transparent;color:var(--ui-text);border-color:var(--ui-border);box-shadow:none;border-radius:2px;
+}
+body.command-workspace :is(.army-group-shortcut.active,.unit-command-buttons button.active){
+ background:var(--ui-selected);color:var(--ui-text);border-color:var(--ui-accent);box-shadow:inset 0 -2px var(--ui-accent);
+}
+body.command-workspace .time-bar{border-top:1px solid #bda46a}
+body.command-workspace .time-bar :is(.campaign-label strong,.play-button){color:var(--campaign-header-ink)}
+body.command-workspace .time-bar :is(.campaign-label small,.footer-hint,.speeds button){color:var(--campaign-header-muted)}
+body.command-workspace .time-bar :is(.step-button,.play-button,.speeds button.active){
+ background:#d8c18b;color:#203c35;border-color:#e2c78b;box-shadow:none;border-radius:2px;
+}
+body.command-workspace .time-bar .speeds button:not(.active):hover{color:#fff5db;background:#ffffff12}
+/* Paper dialogs keep the menu's quiet hierarchy; the battlefield stays unobscured. */
+body.command-theme #modal{
+ background:var(--campaign-sheet),var(--ui-surface);border-color:var(--ui-border);
+ border-top:2px solid var(--ui-accent);border-radius:3px;box-shadow:0 18px 60px #102b264d;
+}
+body.command-theme #modal :is(h1,h2,h3){font-family:var(--serif);font-weight:500;letter-spacing:.035em}
+body.command-theme #modal :is(.modal-eyebrow,.division-detail-eyebrow){color:var(--ui-accent);letter-spacing:.08em}
+body.command-theme #modal :is(.division-desk-header,.focus-atlas-header){
+ background:var(--campaign-sheet),var(--ui-raised);border-color:var(--ui-border);
+}
+body.command-theme #modal :is(.division-library,.division-preview,.division-research-detail,.focus-detail,.focus-atlas-tools){background:var(--ui-raised);border-color:var(--ui-border)}
+body.command-theme #modal :is(.division-close,.focus-atlas-close,.modal-close){background:transparent;color:var(--ui-text);border-color:var(--ui-border);border-radius:2px}
+body.command-theme #modal :is(.division-library-entry.selected,.division-library-entry.active,.division-tech-node.selected){background:var(--ui-selected);border-color:var(--ui-accent)}
+body.command-theme #modal :is(.division-module,.division-tech-node){background:var(--ui-raised);border-color:var(--ui-border);box-shadow:none}
+body.command-theme #modal :is(.division-desk-header h2,.focus-atlas-header h2){font-size:28px;line-height:1.35}
+/* The local battle uses the same pages, green binding and brass states. */
+body.command-theme .local-battle-shell{
+ --local-bg:var(--ui-surface);--local-panel:var(--ui-surface);--local-inner:var(--ui-raised);
+ --local-ink:var(--ui-text);--local-muted:var(--ui-secondary);--local-line:var(--ui-border);
+ --local-gold:var(--ui-accent);--local-alert:var(--ui-danger);
+}
+body.command-theme .local-battle-shell :is(.local-header,.local-timebar){
+ background:var(--campaign-header);color:var(--campaign-header-ink);border-color:#bda46a;
+}
+body.command-theme .local-battle-shell .local-header strong{font-weight:500;letter-spacing:.07em}
+body.command-theme .local-battle-shell :is(.local-header,.local-timebar) :is(small,button){color:var(--campaign-header-muted)}
+body.command-theme .local-battle-shell :is(.local-header,.local-timebar) button{
+ background:#ffffff05;border-color:#a4b49b66;box-shadow:none;border-radius:2px;
+}
+body.command-theme .local-battle-shell :is(.local-header,.local-timebar) button:hover:not(:disabled){border-color:var(--campaign-brass);color:#fff4d5;background:#e2c78b12}
+body.command-theme .local-battle-shell .local-timebar :is([data-local="play"],[data-local="speed"].active){background:#d8c18b;border-color:#e2c78b;color:#203c35}
+body.command-theme .local-battle-shell :is(.local-objectives,.local-commandbar){background:var(--campaign-sheet),var(--ui-raised);border-color:var(--ui-border)}
+body.command-theme .local-battle-shell :is(.local-roster,.local-selection){background:var(--campaign-sheet),var(--ui-surface)}
+body.command-theme .local-battle-shell :is(.local-brief,.local-dialog){
+ background:var(--campaign-sheet),var(--ui-surface);border-top:2px solid var(--ui-accent);border-radius:3px;
+ box-shadow:0 18px 60px #102b264d;
+}
+body.command-theme .local-battle-shell .local-panel-title{padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--ui-border) 60%,transparent)}
+body.command-theme .local-battle-shell button{border-radius:2px}
+body.command-theme .local-battle-shell .local-unit-row{background:transparent;box-shadow:none;border-bottom-color:color-mix(in srgb,var(--ui-border) 48%,transparent)}
+body.command-theme .local-battle-shell .local-unit-row.selected{background:var(--ui-selected);border-color:var(--ui-accent);box-shadow:inset 3px 0 var(--ui-accent)}
+body.command-theme .local-battle-shell :is(.local-group-buttons button,.local-commandbar button){background:transparent;color:var(--ui-text);border-color:var(--ui-border);box-shadow:none}
+body.command-theme .local-battle-shell .local-commandbar button.active{
+ background:var(--ui-primary);color:var(--ui-primary-text);border-color:var(--ui-primary);box-shadow:none;
+}
+body.command-theme .local-battle-shell .local-map-tools button{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border);box-shadow:0 2px 5px #102b2620}
+body.command-theme .local-battle-shell :is(.local-group-buttons button,.local-commandbar button,.local-map-tools button):hover:not(:disabled){border-color:var(--ui-accent);background:var(--ui-selected);color:var(--ui-text)}
+body.command-theme .local-battle-shell .local-brief h1,body.command-theme .local-battle-shell .local-dialog h1{letter-spacing:.035em}
+body.command-theme .local-battle-shell .local-overlay{background:#102b26d4}
+body.command-theme :is(.local-battle-shell,#modal,.app-shell) :is(button,summary,input,select):focus-visible{outline-color:var(--ui-accent)}
+@media(max-width:700px){
+ body.command-workspace .masthead .nav-button{font-size:12px}
+ body.command-theme #modal :is(.division-desk-header h2,.focus-atlas-header h2){font-size:23px}
+ body.command-theme .local-battle-shell .local-header strong{letter-spacing:0}
+}
+
+.foreign-growth-summary{margin:14px 0;padding:12px;border-left:3px solid var(--ui-accent);background:var(--ui-raised);color:var(--ui-text)}.foreign-growth-summary strong{font-size:13px}.foreign-growth-summary p{margin:7px 0;line-height:1.6}.foreign-growth-summary small{display:block;line-height:1.7;color:var(--ui-secondary)}
+
+/* Sandbox composition is the deployed snapshot, independent of saved designs. */
+body.command-theme .division-badge-icon{color:var(--ui-accent);flex:none}
+body.command-theme .division-composition{margin:16px 0;padding:14px;background:var(--ui-raised);border:1px solid var(--ui-border);border-top:2px solid var(--ui-accent);color:var(--ui-text)}
+body.command-theme .division-composition h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}
+body.command-theme .division-composition h3 small{margin-left:auto;font-size:10px;font-weight:400;color:var(--ui-secondary)}
+body.command-theme .division-composition>strong{display:block;font:17px/1.5 var(--serif);overflow-wrap:anywhere}
+body.command-theme .division-composition-modules{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+body.command-theme .division-composition-modules>div{display:flex;justify-content:space-between;gap:8px;padding:7px;background:var(--ui-surface);font-size:12px}
+body.command-theme .division-composition p{font-size:11px;line-height:1.7;color:var(--ui-secondary)}
+body.command-theme .division-composition dl{margin:10px 0 0;font-size:11px}
+body.command-theme .division-composition dl>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--ui-border)}
+body.command-theme .division-composition dd{margin:0;text-align:right;overflow-wrap:anywhere}
+body.command-theme .division-refit-preview{margin-top:12px;font-size:11px;line-height:1.7}
+body.command-theme .unit-list-row>.flag{flex:0 0 24px;width:24px;max-width:24px;height:16px;min-width:24px}
+body.command-theme .unit-list-row .division-badge-icon{width:19px;height:19px}

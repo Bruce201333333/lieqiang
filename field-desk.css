@@ -1,0 +1,88 @@
+/* A lacquer disc with a printed paper centre. The surrounding case stays dark in either theme. */
+body.command-theme .gramophone{box-sizing:border-box;width:min(452px,calc(100vw - 24px));max-height:92dvh;margin:auto;padding:18px 24px 20px;background:#193730;color:#f3eedc;border:1px solid #8caca0;border-top:3px solid #dfc58c;border-radius:3px;box-shadow:0 20px 70px #06141188;font:14px/1.5 var(--sans,sans-serif)}
+.gramophone::backdrop{background:#0b221fcc}
+.gramophone header,.record-deck,.record-controls,.record-mix,.record-mix label{display:flex;align-items:center;gap:10px}
+.gramophone header,.record-mix{justify-content:space-between}
+.gramophone header{border-bottom:1px solid #ffffff40;padding-bottom:12px}
+.gramophone :is(h2,h3){margin:0;font:normal 24px/1.4 var(--serif,serif);color:#f3eedc}
+body.command-theme .gramophone button{font:inherit;min-height:34px;padding:4px 10px;border:1px solid #8caca080;background:#ffffff06;color:#f3eedc;box-shadow:none}
+body.command-theme .gramophone button:hover,body.command-theme .gramophone button:focus-visible{border-color:#dfc58c;color:#dfc58c;background:#122823}
+.record-deck{padding:18px 0;gap:24px}
+.record-vinyl{display:grid;place-items:center;width:116px;aspect-ratio:1;flex:none;border-radius:50%;box-shadow:2px 6px 9px #0b1a1680,inset 0 0 0 2px #101514;background:repeating-radial-gradient(#090e0e44 0 1px,transparent 1.3px 2.6px),conic-gradient(#111716,#636866 9%,#131817 17% 49%,#5d6361 59%,#151a18 68%,#0b100f)}
+.record-vinyl span{display:grid;place-items:start center;font:11px/2.6 var(--serif,serif);width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#131610 6%,#dfc58c 7% 11%,#803f2e 12% 60%,#dfc58c 61% 63%,#803f2e 64%)}
+@media(prefers-reduced-motion:no-preference){.spinning .record-vinyl span{animation:record-spin 5s linear infinite}}
+@keyframes record-spin{to{transform:rotate(360deg)}}
+.record-meta small,.record-list span,.record-list time{color:#dfc58c}
+.record-controls{margin-top:10px;gap:6px}
+body.command-theme .gramophone .record-controls button:not([data-key=play]){font-size:10px}
+body.command-theme .gramophone button:is([data-key=play],[data-key=auto][aria-pressed=true]){color:#122823;background:#dfc58c}
+.record-mix{flex-wrap:wrap;margin:0 0 15px}
+.record-mix input{width:min(118px,29vw);accent-color:#dfc58c;cursor:pointer}
+.record-mix output{min-width:37px}
+body.command-theme .record-list button{display:grid;grid-template-columns:26px 1fr auto 40px;align-items:center;text-align:left;gap:6px;width:100%;padding:12px 8px;border:none;border-top:1px solid #ffffff30;background:transparent}
+body.command-theme .record-list button[aria-pressed=true]{background:#ffffff11;box-shadow:inset 3px 0 #dfc58c;color:#dfc58c}
+.record-list small,.gramophone p{color:#bfcfc6}
+.record-list time{text-align:right;font-variant-numeric:tabular-nums}
+.gramophone p{margin:12px 0 0;font-size:12px}
+[data-music]::before{content:'♫';padding-right:5px}
+[data-music].has-music::before{color:var(--local-gold,#e6c785)}
+body.light-theme .app-shell [data-music].has-music::before{color:#70571c}
+@media(max-width:480px){
+ body.command-theme .gramophone{padding:12px 14px}
+ .record-vinyl{width:78px}.record-deck{gap:14px}
+ .gramophone h3{font-size:20px}
+ .gramophone .record-list small{font-size:11px}
+ .local-header nav button[data-music]::before{content:none}
+}
+.local-battle-shell #serviceDesk{position:absolute;z-index:5;right:10px;top:9px;box-sizing:border-box;width:min(345px,calc(100% - 20px));max-height:calc(100% - 18px);overflow:auto;background:var(--local-panel);color:var(--local-ink);padding:12px 14px;border:1px solid var(--local-line);border-top:2px solid var(--local-gold);box-shadow:0 10px 40px #12282377}
+#serviceDesk header,#serviceConfirm{display:flex;align-items:center;gap:10px}
+#serviceDesk header strong{font:19px var(--serif,serif);margin-right:auto}
+#serviceDesk header span,#serviceDesk button small,#serviceConfirm small{display:block;font-size:12px;color:var(--local-muted);line-height:1.5}
+body.command-theme #serviceDesk>button{margin:8px 0 0;padding:10px;display:grid;grid-template-columns:1fr auto;gap:5px;text-align:left;width:100%;color:var(--local-ink)}
+#serviceDesk>button small{grid-column:span 2}
+#serviceDesk>button span,#serviceConfirm strong{color:var(--local-gold)}
+.local-battle-shell #serviceConfirm{padding:9px 16px;justify-content:center;background:var(--local-panel);border-top:1px solid var(--local-gold)}
+.local-battle-shell #serviceConfirm button{flex-shrink:0}
+.local-battle-shell #serviceConfirm[hidden],.local-battle-shell .local-commandbar[hidden]{display:none!important}
+#localCanvas.service-point{cursor:crosshair}
+body.command-theme .local-map-tools button[data-local=service]{border-color:var(--local-gold);color:var(--local-gold);font-weight:bold}
+@media(max-width:650px){
+ body.command-theme .local-battle-shell .local-map-tools{max-width:calc(100% - 10px);gap:3px}
+ body.command-theme .local-battle-shell .local-map-tools button{font-size:12px;padding:4px 6px;white-space:nowrap}
+ .local-battle-shell #serviceConfirm{padding:5px;gap:6px}
+ body.command-theme .local-battle-shell .local-header nav{justify-content:flex-start;margin:0}
+ body.command-theme .local-battle-shell .local-header nav button{padding:3px 4px}
+}
+body.command-theme .management-panel button.cabinet-note{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:10px 8px;margin:12px 0;background:transparent;color:inherit;border-width:1px 0}
+.cabinet-note span{font-size:12px;text-align:right}
+.cabinet-terms,.cabinet-options small,.cabinet-benefit{font-size:13px;line-height:1.7}
+.cabinet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.cabinet-option,.cabinet-current{margin-top:16px;border-top:1px solid currentColor;padding:14px 0 0}
+.cabinet-room .cabinet-option{display:flex;flex-direction:column;align-items:flex-start}
+.cabinet-room :is(.cabinet-option,.cabinet-current) h3{font:normal 21px var(--serif,serif);margin:0 0 5px}
+.cabinet-room .cabinet-option p{line-height:1.6;margin:5px 0 12px}
+.cabinet-room .cabinet-option .cabinet-benefit{padding-left:10px;border-left:2px solid currentColor;margin-top:12px}
+.cabinet-option button{margin-top:auto}
+.cabinet-pay{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:690px){.cabinet-options{grid-template-columns:1fr}}
+@media(max-width:540px){
+ body.command-workspace .workspace-tools [data-music]{font-size:0;width:32px;min-width:30px;padding:0}
+ .workspace-tools [data-music]::before{font-size:17px;padding:0}
+}
+body.command-theme #serviceDesk>button,body.command-theme #serviceDesk>button small{white-space:normal;overflow-wrap:anywhere}
+body.command-theme #serviceDesk>button{grid-template-columns:minmax(0,1fr) auto}
+body.light-theme .command-home [data-music].has-music::before{color:currentColor}
+@media(max-width:620px){
+ body.command-workspace .workspace-utility .workspace-tools{min-width:0;flex:auto;justify-content:flex-end;gap:0}
+ body.command-workspace .workspace-utility .workspace-tools button,body.command-workspace .workspace-utility .desk-popover>summary{padding-inline:5px;gap:4px}
+ body.command-workspace .workspace-utility #workspacePath{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.local-brief-navigation,.local-picker-header nav{flex-wrap:wrap}
+@media(max-width:380px){
+ .local-battle-shell .local-brief-navigation{gap:3px}
+ .local-battle-shell .local-brief-navigation button{padding-inline:6px;font-size:12px}
+ body.command-theme .local-header>div:first-child strong{font-size:13px}
+ body.command-theme .local-header button.local-stocks{font-size:10px}
+ body.command-theme .local-header nav button[data-local=home]{font-size:0}
+ body.command-theme .local-header nav button[data-local=home]::after{font-size:10px;content:'主菜单'}
+}

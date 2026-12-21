@@ -1,0 +1,81 @@
+/* Governance uses the shared command palette in both light and dark modes. */
+body.command-theme #modal.parliament-modal{padding:0;width:min(1040px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--paper);color:var(--ink);overflow:auto}
+.parliament-header{display:flex;justify-content:space-between;gap:20px;padding:25px 30px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.parliament-header h2{margin:5px 0 9px;font:500 30px/1.35 var(--serif);color:var(--ink)}
+.parliament-header p,.parliament-header>div>span{margin:0;color:var(--muted);font:12px/1.7 var(--sans)}
+.parliament-close{width:36px;height:36px;flex-shrink:0;border:1px solid var(--line);background:var(--inner-surface);color:var(--ink);font:24px var(--sans)}
+.parliament-overview{display:flex;flex-wrap:wrap;gap:10px 28px;padding:14px 30px;border-bottom:1px solid var(--line);font:12px/1.6 var(--sans);color:var(--muted)}
+.parliament-overview b{color:var(--ink);font-size:16px;margin-left:6px}
+.parliament-layout{display:grid;grid-template-columns:290px minmax(0,1fr)}
+.parliament-layout>aside{padding:25px 24px;background:var(--panel);border-right:1px solid var(--line)}
+.parliament-layout>main{padding:25px 28px;min-width:0}
+body.command-theme .parliament-modal h3{margin:0 0 16px;font:600 17px/1.5 var(--serif);color:var(--ink)}
+body.command-theme .parliament-modal p{font:12px/1.8 var(--sans);color:var(--muted);margin:10px 0 16px}
+body.command-theme .parliament-modal .parliament-note{font-size:11px;line-height:1.9;color:var(--muted)}
+.parliament-seat-bar{display:flex;height:14px;margin:22px 0 20px}
+.parliament-seat-bar i{display:block;height:100%;border-right:2px solid var(--panel)}
+.parliament-seats table{width:100%;border-collapse:collapse;font:11px/1.6 var(--sans)}
+.parliament-seats th,.parliament-seats td{padding:10px 0;border-bottom:1px solid var(--line);text-align:right;color:var(--ink);font-weight:400;white-space:nowrap}
+.parliament-seats th:first-child{text-align:left;white-space:normal;padding-right:10px}
+.parliament-seats thead th{font-size:10px;color:var(--muted)}
+.parliament-seats th>i{display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:middle}
+.parliament-statusline{display:flex;justify-content:space-between;gap:15px;font:12px/1.6 var(--sans);margin-bottom:12px;color:var(--muted)}
+.parliament-statusline strong{color:var(--gold)}
+.parliament-vote{padding:18px 0 4px;margin:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.parliament-vote>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--muted);font:12px var(--sans)}
+.parliament-vote strong{color:var(--gold);font:30px Georgia,serif}
+.parliament-vote strong small{font:11px var(--sans);color:var(--muted)}
+.parliament-vote-track{position:relative;height:8px;margin:16px 0 12px;background:var(--line)}
+.parliament-vote-track>i{display:block;height:8px;background:var(--gold)}
+.parliament-vote-track>b{position:absolute;top:-4px;height:16px;width:2px;background:var(--ink)}
+.parliament-cost-line{display:flex;justify-content:space-between;gap:15px;font:12px/1.6 var(--sans);padding:15px 0;color:var(--muted)}
+.parliament-cost-line strong{color:var(--ink)}
+.parliament-actions{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0 8px}
+body.command-theme .parliament-modal .parliament-button{padding:9px 13px;min-height:38px;margin:0;border:1px solid var(--line);background:var(--inner-surface);color:var(--ink);font:12px/1.5 var(--sans);box-shadow:none}
+body.command-theme .parliament-modal .parliament-button.primary{border-color:var(--gold);background:var(--inner-active);font-weight:600}
+body.command-theme .parliament-modal .parliament-button:hover:not(:disabled){border-color:var(--gold);background:var(--inner-hover);color:var(--ink)}
+body.command-theme .parliament-modal button:disabled{opacity:.48;cursor:not-allowed}
+body.command-theme .parliament-modal button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.parliament-proposal progress{display:block;width:100%;height:5px;margin:16px 0;accent-color:var(--gold);background:var(--line)}
+.parliament-proposal progress::-webkit-progress-bar{background:var(--line)}
+.parliament-proposal progress::-webkit-progress-value{background:var(--gold)}
+body.command-theme .parliament-modal .parliament-warning{color:var(--red);border-left:2px solid var(--red);padding-left:12px}
+.parliament-agenda-row{padding:15px 0;border-bottom:1px solid var(--line)}
+.parliament-agenda-row>div:first-child{display:flex;justify-content:space-between;gap:15px;margin-bottom:12px;font:12px var(--sans)}
+.parliament-agenda-row strong{color:var(--ink)}
+.parliament-agenda-row small{color:var(--muted);font-size:11px}
+.parliament-agenda-row>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.parliament-history{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.parliament-history article+article{border-top:1px solid var(--line);padding-top:12px}
+.parliament-history article>div{display:flex;justify-content:space-between;gap:15px;font:12px var(--sans);color:var(--ink)}
+.parliament-history article span{color:var(--gold);white-space:nowrap}
+.parliament-cancel{padding:12px;border:1px solid var(--line);background:var(--inner-active)}
+.parliament-cancel button+button{margin-left:8px!important}
+.parliament-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 30px;border-top:1px solid var(--line);background:var(--panel);font:11px/1.7 var(--sans);color:var(--muted)}
+.parliament-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0;margin:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.parliament-summary>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.parliament-summary strong{font:600 14px/1.6 var(--serif);color:var(--ink)}
+.parliament-summary span,.parliament-summary small{font:11px/1.8 var(--sans);color:var(--muted)}
+.parliament-summary button{margin:0!important}
+@media(max-width:700px){body.command-theme #modal.parliament-modal{width:calc(100vw - 18px);max-height:calc(100dvh - 18px)}.parliament-header{padding:20px}.parliament-overview{padding:14px 20px;gap:8px 18px}.parliament-layout{grid-template-columns:1fr}.parliament-layout>aside{border-right:0;border-bottom:1px solid var(--line);padding:20px}.parliament-layout>main{padding:20px}.parliament-seats table{font-size:12px}.parliament-footer{padding:16px 20px}.parliament-statusline{flex-wrap:wrap}}
+
+/* Regime-specific authority and policy choices share the legislature desk. */
+.governance-mandate{padding-bottom:16px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.governance-mandate dl{margin:0}
+.governance-mandate dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:13px 0}
+.governance-mandate dt{font:12px/1.6 var(--sans);color:var(--muted)}
+.governance-mandate dt small{display:block;font-size:10px}
+.governance-mandate dd{margin:0;font:25px/1.2 Georgia,serif;color:var(--ink)}
+.governance-mandate dd small{font:10px var(--sans);color:var(--muted);margin-left:5px}
+.governance-mandate dd.mandate-low{color:var(--red)}
+.governance-agenda{margin-bottom:28px}
+.governance-action{padding:16px 0;border-top:1px solid var(--line)}
+.governance-action>div:first-child,.governance-action-bottom,.governance-active>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:12px/1.6 var(--sans)}
+.governance-action>div>span,.governance-action-bottom>small,.governance-active span{color:var(--muted);font-size:11px}
+body.command-theme .parliament-modal .governance-action p{margin:8px 0 12px}
+body.command-theme .parliament-modal .governance-reason{margin-bottom:0;font-size:11px}
+.governance-active{padding:14px;border-left:3px solid var(--gold);background:var(--inner-active);margin-bottom:16px}
+body.command-theme .parliament-modal .governance-active p{margin:8px 0 0}
+.governance-effects{padding-left:18px;font:13px/2 var(--sans);color:var(--ink)}
+body.command-theme .parliament-modal .parliament-negotiation{border-left:3px solid var(--gold);background:var(--inner-active);padding:12px;color:var(--ink)}
+@media(max-width:700px){.governance-mandate dl{display:grid;grid-template-columns:1fr 1fr;gap:16px}.governance-mandate dl>div{display:block;margin:0}.governance-mandate dd{margin-top:5px}}
