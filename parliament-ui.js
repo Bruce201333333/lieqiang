@@ -19,10 +19,14 @@ function seats(state,vote){
 }
 function voteMeter(vote){return `<div class="parliament-vote"><div><span>当前预计赞成</span><strong>${num(vote.support)} <small>/ 100 票</small></strong></div><div class="parliament-vote-track"><i style="width:${Math.max(0,Math.min(100,vote.support))}%"></i><b style="left:${vote.threshold}%" aria-hidden="true"></b></div><p>达到 ${vote.threshold} 票可通过；最终以表决当天的支持和国家条件为准。</p></div>`;}
 function effect(kind,value){if(kind==='declare')return '通过后正式宣战，原有宣战代价为稳定 −4，并按原有规则处理盟友、条约与战争准备。';if(kind==='policy')return (root.WarData.policies[value]?.desc||'')+(value==='war'?' 实施时稳定 −3。':'');return value==='emergency'?'国内财政收入增加20%，稳定度每天降低0.02；贡赋与赔款等外交收入不加成。':'取消紧急附加税的收入加成与每日稳定损失。';}
+function declarationRisk(proposal){
+ const warning=proposal.kind==='declare'&&g().balkanWarning(g().s.player,proposal.value);
+ return warning?`<p class="parliament-warning">${esc(warning)}</p>`:'';
+}
 function pending(state){
  const a=state.active;if(!a)return '';
  const nextCampaign=a.campaignEnds?.find(day=>day>g().s.day),campaignHint=nextCampaign?`下一轮 ${num(nextCampaign-g().s.day)} 天后生效。按当前席位预计 ${num(a.projectedSupport)} 票。`:a.campaignCompleted?`已增加 ${num(a.campaignCompleted*a.campaignBonus)} 张预计赞成票。`:'';
- return `<section class="parliament-proposal" data-parliament-pending><div class="parliament-statusline"><span>${a.awaitingNegotiation?'审议期已满':'议会审议中'}</span><strong>${waiting(a)}</strong></div><h3>${esc(a.title)}</h3><p>${esc(effect(a.kind,a.value))}</p><progress aria-label="审议进度" max="${Math.max(1,a.voteDay-a.started)}" value="${Math.max(0,g().s.day-a.started)}"></progress>
+ return `<section class="parliament-proposal" data-parliament-pending><div class="parliament-statusline"><span>${a.awaitingNegotiation?'审议期已满':'议会审议中'}</span><strong>${waiting(a)}</strong></div><h3>${esc(a.title)}</h3><p>${esc(effect(a.kind,a.value))}</p>${declarationRisk(a)}<progress aria-label="审议进度" max="${Math.max(1,a.voteDay-a.started)}" value="${Math.max(0,g().s.day-a.started)}"></progress>
  ${a.negotiationRequired?`<p class="parliament-negotiation" data-parliament-negotiation>${a.negotiationPending?'未完成宣战协商：即使票数足够，也不会自动开战。':'宣战协商已完成；仍需通过正式表决。'}</p>`:''}${voteMeter(a)}
  <div class="parliament-cost-line"><span>通过时支付</span><strong>${num(a.cost)} 政治力</strong></div>${a.executionReasons?.length?`<p class="parliament-warning" data-parliament-execution-warning>当前执行条件不足：${a.executionReasons.map(esc).join('；')}。表决时重新检查，未满足则议案失效。</p>`:''}
  <p class="parliament-note">${a.awaitingNegotiation?'完成协商后再推进日期，议会才会表决。':'审议期间尚未生效。关闭本页并推进日期，继续讨论。'}</p>
@@ -33,7 +37,7 @@ function pending(state){
 }
 function preview(state){
  const s=selection,v=g().parliamentPreview(g().s.player,s.kind,s.value);
- return `<section class="parliament-proposal" data-parliament-preview><div class="parliament-statusline"><span>${v.required?'待提交议会':'政府决策确认'}</span><strong>${v.required?`${v.days} 天审议`:'立即执行'}</strong></div><h3>${esc(v.title)}</h3><p>${esc(effect(v.kind,v.value))}</p>${v.required?voteMeter(v):''}
+ return `<section class="parliament-proposal" data-parliament-preview><div class="parliament-statusline"><span>${v.required?'待提交议会':'政府决策确认'}</span><strong>${v.required?`${v.days} 天审议`:'立即执行'}</strong></div><h3>${esc(v.title)}</h3><p>${esc(effect(v.kind,v.value))}</p>${declarationRisk(v)}${v.required?voteMeter(v):''}
  ${v.negotiationRequired?`<p class="parliament-negotiation" data-parliament-negotiation>宣战必须先协商：${v.lobbyCost} 政治力、稳定 −${v.lobbyStabilityCost}。协商后仍需达到 ${v.threshold} 票。</p>`:''}<div class="parliament-cost-line"><span>${v.required?'通过时支付':'执行费用'}</span><strong>${num(v.cost)} 政治力</strong></div>${consequence(v)}${v.available?'':`<p class="parliament-warning">${esc(v.reason||(v.reasons||[]).join('；'))}</p>`}
  <div class="parliament-actions">${btn(v.required?'提交议会审议':'确认执行','submit','',!v.available,true)}${btn('返回议程','clear-preview')}</div><p class="parliament-note">${v.required?'提交时不扣执行费用；未获批准不执行。':'恢复民用经济与常规税制不受授权门槛限制。'}</p></section>`;
 }

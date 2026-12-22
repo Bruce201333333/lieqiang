@@ -181,14 +181,13 @@ P.nationalDecision=function(id,type){const c=this.c(id);if((c.cooldowns[type]||0
 P.tradeStatus=function(id,target){
  const c=this.c(id),other=this.c(target),own=this.activeTreaties(id,'trade'),partner=this.activeTreaties(target,'trade');
  const treaty=own.find(t=>t.a===target||t.b===target),limit=3;
- const usage=`${c.short} ${own.length}/${limit} · ${other.short} ${partner.length}/${limit}`;
+ const slots=(country,list)=>country.id===this.s.player?`${country.short} ${list.length}/${limit}`:`${country.short} ${list.length} 份（不限）`;
+ const usage=slots(c,own)+' · '+slots(other,partner);
  let reason='';
  if(id===target||this.atWar(id,target)||c.annexed||other.surrendered||other.annexed)reason='请选择一个和平国家开展贸易';
  else if(treaty)reason='贸易协定已在生效';
- else if(own.length>=limit||partner.length>=limit){
-  const full=[...(own.length>=limit?[c.short]:[]),...(partner.length>=limit?[other.short]:[])];
-  reason=`${full.join('和')}的贸易名额已满`;
- }else if(this.relation(id,target)<0)reason='关系达到 0 后才愿意签订贸易协定';
+ else if(id===this.s.player&&own.length>=limit||target===this.s.player&&partner.length>=limit)reason=this.c(this.s.player).short+'的贸易名额已满';
+ else if(this.relation(id,target)<0)reason='关系达到 0 后才愿意签订贸易协定';
  else if(c.pp<30)reason='需要 30 政治力';
  return {available:!reason,reason,treaty,usage};
 };
@@ -212,7 +211,23 @@ P.research=function(id,techId){const c=this.c(id),t=D.techs.find(t=>t.id===techI
 D.trainingCosts={infantry:{money:70,manpower:10,equipment:60,artillery:8,ip:50,days:70},armor:{money:130,manpower:8,equipment:140,artillery:18,ip:100,days:100},navy:{money:140,manpower:2,equipment:60,artillery:12,ip:100,days:120},air:{money:90,manpower:1,equipment:45,artillery:0,ip:65,days:80}};
 P.trainingStatus=function(id,type,province){const c=this.c(id),cost=D.trainingCosts[type],labels={money:'财政',manpower:'人力（k）',equipment:'步兵装备',artillery:'火炮',ip:'工业点'},shortages=[],reasons=[];if(!cost)return {available:false,reason:'未知兵种',shortages:[],cost:null};if(c.surrendered)reasons.push('请先完成和谈，恢复治理');if(c.queue.length>=5)reasons.push('训练队列已满（5 / 5）');if(type==='armor'&&!c.tech.includes('tank'))reasons.push('请先研发履带底盘与装甲工程');if(type==='air'&&!c.tech.includes('recon'))reasons.push('请先研发航空侦察');for(const key of Object.keys(labels)){const have=key==='money'?c.treasury:c[key],need=cost[key];if(have+1e-9<need)shortages.push({key,label:labels[key],have,need,missing:need-have});}reasons.push(...shortages.map(x=>`${x.label}不足：需要 ${x.need}，现有 ${Math.floor(x.have*10)/10}，还缺 ${Math.ceil(x.missing*10)/10}`));let p=province||c.capital;if(type==='navy'&&!D.provinces[p]?.sea)p=this.owned(id).find(p=>D.provinces[p].sea);if(!p||this.s.provinces[p]?.owner!==id)reasons.push('请选择有效的本国部署地'+(type==='navy'?'（海军需要沿岸）':''));return {available:!reasons.length,reason:reasons.join('；'),shortages,cost,province:p};};
 P.recruit=function(id,type='infantry',province){const status=this.trainingStatus(id,type,province);if(!status.available)return this.fail(status.reason);const c=this.c(id),cost=status.cost;c.treasury-=cost.money;for(const k of ['manpower','equipment','artillery','ip'])c[k]-=cost[k];c.queue.push({type,province:status.province,progress:0,days:cost.days});return this.ok(`训练已安排，预计 ${cost.days} 天后服役`);};
-P.armyLimit=function(id){const c=this.c(id),war=this.enemies(id).length>0;return Math.round(c.initialArmy*(war?1.4:1.18)+Math.max(0,this.industry(id)-c.initialIndustry)*.35);};
+D.armyCapacityRules={player:{peace:1.6,war:2,growth:.6},ai:{peace:1.18,war:1.4,growth:.35}};
+P.armyCapacityBase=function(id){
+ const c=this.c(id),war=this.enemies(id).length>0,player=id===this.s.player;
+ const rule=player?D.armyCapacityRules.player:D.armyCapacityRules.ai;
+ const multiplier=war?rule.war:rule.peace,growth=rule.growth;
+ const industry=this.industry(id),base=c.initialArmy*multiplier;
+ return {war,multiplier,growth,industry,base,limit:Math.round(base+Math.max(0,industry-c.initialIndustry)*growth)};
+};
+P.armyLimit=function(id,capacity=this.armyCapacityBase(id)){return capacity.limit;};
+P.armyCapacity=function(id=this.s.player){
+ const c=this.c(id),active=this.units(id).length,training=landDivisionsTraining(c),used=active+training;
+ const capacity=this.armyCapacityBase(id),{war,multiplier,growth,industry,base}=capacity,limit=this.armyLimit(id,capacity);
+ const nextIndustry=c.initialIndustry+Math.ceil((Math.max(used,limit)+.5-base)/growth-1e-9);
+ const hint='有效工业达到 '+nextIndustry+' 可再招 1 师';
+ return {war,multiplier,growth,industry,active,training,used,limit,nextIndustry,hint,
+  shortage:used>=limit?'已达到陆军上限（'+used+' / '+limit+' 师）。'+hint+'。':''};
+};
 P.completeProject=function(c,q){const id=q.id;c.development[id]=(c.development[id]||0)+1;c.finishedProjects++;c.prestige+=3;if(id==='industrial')c.industry+=2;if(id==='infrastructure')c.bonuses.supply=(c.bonuses.supply||0)+.04;if(id==='education'){c.bonuses.research=(c.bonuses.research||0)+.04;c.prosperity=clamp(c.prosperity+4,0,100);}if(id==='welfare'){c.stability=clamp(c.stability+7,0,100);c.prosperity=clamp(c.prosperity+6,0,100);c.exhaustion=Math.max(0,c.exhaustion-5);}if(c.id===this.s.player)this.log('development',`建设完成：${D.projects.find(p=>p.id===id).name}。国家的长期实力得到提升。`);};
 const baseReward=P.reward;
 P.reward=function(id,reward){const c=this.c(id),rest={};for(const[k,v]of Object.entries(reward)){if(k==='money')c.treasury+=v;else if(['prosperity','prestige','exhaustion'].includes(k))c[k]+=v;else rest[k]=v;}baseReward.call(this,id,rest);c.prosperity=clamp(c.prosperity,0,100);c.exhaustion=clamp(c.exhaustion,0,100);};
@@ -256,7 +271,7 @@ P.aiEconomy=function(){for(const c of Object.values(this.s.countries)){
  if(this.units(id).length+landQueue<target&&c.queue.length<2&&c.manpower>100&&c.treasury>(war?100:230)){let p=c.capital;if(this.s.provinces[p].owner!==id)p=this.owned(id)[0];this.recruit(id,'infantry',p);}
  if(war&&c.tech.includes('recon')&&c.planes<24&&c.treasury>200&&c.queue.length<3)this.recruit(id,'air');
  if(war&&c.treasury<0&&c.pp>50&&(c.cooldowns.bonds||0)<=this.s.day)this.nationalDecision(id,'bonds');
- if(war){if(!c.airCommander||c.airCommander!==c.overlord){c.airTarget=this.enemies(id).slice().sort((a,b)=>this.units(b).length-this.units(a).length)[0];if(c.serviceGroups)c.serviceDefaults.air={zone:c.airTarget,mission:c.airMission};}}else if(this.s.day%180===0&&c.pp>80){const partner=Object.values(this.s.countries).find(t=>t.id!==id&&t.id!==this.s.player&&!t.surrendered&&!this.hasTreaty(id,t.id,'trade')&&this.activeTreaties(t.id,'trade').length<3&&this.relation(id,t.id)>=0);if(partner)this.trade(id,partner.id);}
+ if(war){if(!c.airCommander||c.airCommander!==c.overlord){c.airTarget=this.enemies(id).slice().sort((a,b)=>this.units(b).length-this.units(a).length)[0];if(c.serviceGroups)c.serviceDefaults.air={zone:c.airTarget,mission:c.airMission};}}else if(this.s.day%180===0&&c.pp>80){const partner=Object.values(this.s.countries).find(t=>t.id!==id&&t.id!==this.s.player&&!t.surrendered&&!this.hasTreaty(id,t.id,'trade')&&this.relation(id,t.id)>=0);if(partner)this.trade(id,partner.id);}
  }};
 P.navalCombat=function(){const spent=new Set();for(const w of this.s.wars){const a=this.c(w.a),b=this.c(w.b);if(spent.has(a.id)||spent.has(b.id)||a.navalZone!==b.navalZone||a.navalMission==='port'||b.navalMission==='port'||!a.ships||!b.ships)continue;spent.add(a.id);spent.add(b.id);const ratio=this.navalPower(a.id,a.navalZone)/Math.max(1,this.navalPower(b.id,b.navalZone)),la=this.random()<Math.min(.4,.13/ratio)?1:0,lb=this.random()<Math.min(.4,.13*ratio)?1:0;a.ships=Math.max(0,a.ships-la);b.ships=Math.max(0,b.ships-lb);if(this.recordWarEffort){this.recordWarEffort(a.id,b.id,'navy',lb);this.recordWarEffort(b.id,a.id,'navy',la);}if((la||lb)&&(a.id===this.s.player||b.id===this.s.player))this.log('navy',`${D.seas[a.navalZone].name}海战：${a.short}损失 ${la} 艘，${b.short}损失 ${lb} 艘。`);}};
 P.airCombat=function(){for(const w of this.s.wars){const a=this.c(w.a),b=this.c(w.b);if(!a.planes||!b.planes||!(a.airTarget===b.airTarget||a.airTarget===b.id&&b.airTarget===a.id))continue;const ratio=a.planes*(1+Math.min(1,this.bonus(a.id,'air')))/Math.max(1,b.planes*(1+Math.min(1,this.bonus(b.id,'air')))),la=this.random()<Math.min(.25,.1/ratio)?1:0,lb=this.random()<Math.min(.25,.1*ratio)?1:0;a.planes=Math.max(0,a.planes-la);b.planes=Math.max(0,b.planes-lb);if(this.recordWarEffort){this.recordWarEffort(a.id,b.id,'air',lb);this.recordWarEffort(b.id,a.id,'air',la);}if((la||lb)&&(a.id===this.s.player||b.id===this.s.player))this.log('air',`空战：${a.short}损失 ${la} 架，${b.short}损失 ${lb} 架。`);}};

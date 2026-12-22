@@ -79,12 +79,18 @@ P.diplomaticTransitionStatus=function(id,force=false){
   if(!this.sovereignLand(id).some(x=>this.s.provinces[x].owner===id))reasons.push('没有可组织国内力量的本国控制区');
   if(p.lastCivilWar?.diplomaticRoute&&this.s.day-p.lastCivilWar.day<D.politicalRules.diplomacyConflictCooldown)reasons.push('上轮外交内战后须恢复两年，期间不能再次强推');
  }else reasons.push(...riskReasons);
- if(['central','entente'].includes(r.route)){const partners=Object.values(this.s.countries).filter(t=>t.id!==id&&t.faction===r.route&&!t.surrendered&&!t.annexed&&!t.overlord);if(!partners.length)reasons.push('目标阵营已经没有可协商的存续成员');else if(partners.reduce((n,t)=>n+this.relation(id,t.id),0)/partners.length<30)reasons.push('与目标阵营的平均关系至少 +30');}
+ const invite=c.aiAlignmentPlan?.invitedBy?c.aiAlignmentPlan:null;
+ if(invite){
+  const blocked=invitationBlocker(this,invite.invitedBy,id,invite.bloc);
+  if(blocked||invite.expires<=this.s.day||invite.route!==r.route)reasons.push(blocked||'邀请已失效');
+ }
+ const bloc=invite?.bloc||r.route;
+ if(invite||['central','entente'].includes(r.route)){const partners=Object.values(this.s.countries).filter(t=>t.id!==id&&t.faction===bloc&&!t.surrendered&&!t.annexed&&!t.overlord);if(!partners.length)reasons.push('目标阵营已经没有可协商的存续成员');else if(partners.reduce((n,t)=>n+this.relation(id,t.id),0)/partners.length<30)reasons.push('与目标阵营的平均关系至少 +30');}
  if(c.pp<50)reasons.push(force?'强行推进需要 50 政治力':'批准条约还需 50 政治力');
  return {available:!reasons.length,reasons,civilRisk:riskReasons.length>0,riskReasons};
 };
 P.realign=function(id,route){const c=this.c(id),p=c.politics;if(!D.alignments[route])return this.fail('无效外交路线');if(p.diplomacy)return this.fail('已有外交筹备，请完成或取消后再选择');if(c.overlord||c.surrendered||c.annexed||this.enemies(id).length||this.pendingConference(id)||p.civilWar)return this.fail('请先恢复独立、和平和正常治理');if(!c.completed.includes('diplomatic_review'))return this.fail('先完成重新审视外交方针');if(this.currentAlignment(id)===route)return this.fail('当前已实行该外交路线');if(this.s.day-c.alignmentChanged<365)return this.fail('两次外交转向至少间隔一年');if(c.pp<50)return this.fail('开始外交筹备需要 50 政治力');c.pp-=50;p.diplomacy={route,since:this.s.day,steps:[]};if(c.aiAlignmentPlan){c.aiAlignmentPlan.since=this.s.day;c.aiAlignmentPlan.ready=this.s.day+365;}return this.ok('外交筹备已开始，三阶段国策与民意授权完成后另行批准');};
-P.ratifyDiplomacy=function(id,force=false){const status=this.diplomaticTransitionStatus(id,force);if(!status.available)return this.fail(status.reasons.join('；'));const c=this.c(id),p=c.politics,route=p.diplomacy.route,previous=this.factionName(c.faction,c.id);if(force&&status.civilRisk){const plan={...p.diplomacy,steps:[...p.diplomacy.steps]},result=this.startCivilConflict(id,p.current,c.government,false,plan);if(!result.ok)return result;c.pp-=D.politicalRules.diplomacyConflictPP;c.aiAlignmentPlan=null;c.aiAlignmentCooldown=this.s.day+D.politicalRules.diplomacyConflictCooldown;return this.ok('强行外交转向引发内战；当前阵营保留，胜利并恢复授权后仍须正式批准条约');}c.pp-=50;p.diplomacy=null;this.setAlignment(id,route);c.aiAlignmentPlan=null;c.aiAlignmentCooldown=this.s.day+730;if(c.aiWarPlan){c.justifications=c.justifications.filter(j=>j.target!==c.aiWarPlan.target);c.aiWarPlan=null;}this.publishNews('alignment-ratified-'+id+'-'+this.s.day,{title:c.short+'批准新的外交路线',place:c.name,section:'外交动向',context:`经过至少一年公开议程、条款协商、国内批准与民意动员，${c.name}从${previous}转为${D.alignments[route].name}。国内政体另按宪制程序治理，不随军事阵营自动改变；部队通行权与附属国阵营同步核查。`,choices:[{label:'保持外交对话',detail:'关系 +3',action:'diplomatic-credit'},{label:'研究新的安全格局',detail:'政治力 +10',action:'preparedness'}]});return this.ok('外交条约批准，新的军事路线已生效');};
+P.ratifyDiplomacy=function(id,force=false){const status=this.diplomaticTransitionStatus(id,force);if(!status.available)return this.fail(status.reasons.join('；'));const c=this.c(id),p=c.politics,route=p.diplomacy.route,previous=this.factionName(c.faction,c.id);if(force&&status.civilRisk){const plan={...p.diplomacy,steps:[...p.diplomacy.steps]},result=this.startCivilConflict(id,p.current,c.government,false,plan);if(!result.ok)return result;c.pp-=D.politicalRules.diplomacyConflictPP;c.aiAlignmentPlan=null;c.aiAlignmentCooldown=this.s.day+D.politicalRules.diplomacyConflictCooldown;return this.ok('强行外交转向引发内战；当前阵营保留，胜利并恢复授权后仍须正式批准条约');}c.pp-=50;p.diplomacy=null;this.setAlignment(id,route,c.aiAlignmentPlan?.bloc);c.aiAlignmentPlan=null;c.aiAlignmentCooldown=this.s.day+730;if(c.aiWarPlan){c.justifications=c.justifications.filter(j=>j.target!==c.aiWarPlan.target);c.aiWarPlan=null;}this.publishNews('alignment-ratified-'+id+'-'+this.s.day,{title:c.short+'批准新的外交路线',place:c.name,section:'外交动向',context:`经过至少一年公开议程、条款协商、国内批准与民意动员，${c.name}从${previous}转为${c.faction?this.factionName(c.faction,id):D.alignments[route].name}。国内政体另按宪制程序治理，不随军事阵营自动改变；部队通行权与附属国阵营同步核查。`,choices:[{label:'保持外交对话',detail:'关系 +3',action:'diplomatic-credit'},{label:'研究新的安全格局',detail:'政治力 +10',action:'preparedness'}]});return this.ok('外交条约批准，新的军事路线已生效');};
 P.cancelPoliticalPlan=function(id,kind){const p=this.c(id).politics,field=kind==='diplomacy'?'diplomacy':'reform';if(!p[field])return this.fail('没有对应筹备');if(this.c(id).focus&&D.focuses.find(f=>f.id===this.c(id).focus.id)?.[field==='diplomacy'?'diplomaticRoute':'politicalTarget'])return this.fail('请等待当前相关国策完成');p[field]=null;return this.ok('筹备已取消，已花费资源与完成的社会动员保留');};
 P.sovietUnionStatus=function(id='RU'){const c=this.c(id),p=c.politics,reasons=[];if(id!=='RU'||c.government!=='soviet')reasons.push('需要俄国苏维埃政府');if(p.unionFormed)reasons.push('联盟国家已经成立');if(p.civilWar||this.enemies(id).length||this.pendingConference(id)||c.overlord||c.surrendered||c.annexed)reasons.push('须结束内外战争、和谈并恢复独立治理');if(this.year()<1922||p.sovietSince===null||this.s.day-p.sovietSince<730)reasons.push('至少到 1922 年，并完成两年苏维埃治理与巩固');if(p.support.socialist<60||p.legitimacy<60||c.stability<55)reasons.push('社会主义支持与合法性至少 60，稳定至少 55');if(this.sovereignLand(id).filter(x=>this.s.provinces[x].owner===id).length<3)reasons.push('至少实际控制三个本国主权地区');return {available:!reasons.length,reasons};};
 const economicBonus=P.bonus;P.bonus=function(id,key){const order=this.c(id)?.politics?.economicOrder,extra=order==='planned'?{production:.08,research:-.03}:order==='mixed'?{production:.03,supply:.02}:{};return economicBonus.call(this,id,key)+(extra[key]||0);};
@@ -101,9 +107,67 @@ P.completePoliticalFocus=function(id,f){const c=this.c(id),p=c.politics;if(!p)re
  if(f.economicOrder){p.economicOrder=f.economicOrder;p.economicCooldown=this.s.day+1825;this.addPoliticalModifier(id,'economic-restructuring',180,{production:-.05});}
  if(f.unionStage===1){const check=this.sovietUnionStatus(id);if(check.available){p.unionFormed=true;this.setGovernment(id,'soviet');this.publishNews('soviet-union-'+this.s.day,{title:'苏维埃社会主义共和国联盟成立',place:c.name,section:'国际大事件 · 联盟建国',source:'https://www.prlib.ru/item/1417130',history:'现实历史中，十月革命发生于 1917 年，苏联成立则是 1922 年 12 月 30 日的另一阶段。本局由苏维埃执政、战后巩固与联邦宪制国策决定。',context:'俄国已经完成两年以上苏维埃治理与巩固、国内外和平及联邦宪制程序，联盟国家正式成立。联盟只调整本国宪制，不会自动吞并独立国家或更改既有军事阵营。',choices:[{label:'研究新的联邦制度',detail:'政治力 +10',action:'world-rebuild'},{label:'关注民生与政治和解',detail:'稳定 +2',action:'world-report'}]});}else{c.completed=c.completed.filter(x=>x!==f.id);this.log('country','联盟条约批准条件发生变化，资格保留，恢复条件后可重新推行。');}}
 };
+// An invitation sponsors a normal accession plan. Only ratification changes the alliance.
+function invitationBlocker(g,id,target,bloc){
+ const c=g.c(id),t=g.c(target);
+ if(g.s.historical||id!==g.s.player||!t||id===target)return '请选择其他国家';
+ if(!bloc||c.faction!==bloc)return '请先通过外交转向加入或建立阵营';
+ if(c.overlord||t.overlord)return '附属国的军事外交由宗主国决定';
+ if(c.surrendered||c.annexed||t.surrendered||t.annexed||g.pendingConference(id)||g.pendingConference(target))return '请先恢复正常治理并完成和谈';
+ if(t.faction)return g.allies(id,target)?'双方已经是盟友':'对方已有阵营';
+ if([c,t].some(n=>n.foreignPolicy==='neutral'||n.pendingAlignment==='neutral'))return '武装中立期间不能结盟';
+ if(c.politics.civilWar||t.politics.civilWar||g.enemies(target).length)return '受邀国须处于和平，双方须结束内战';
+ if(g.relation(id,target)<40)return '双边关系须达到 +40';
+ return '';
+}
+P.allianceInvitationStatus=function(id,target){
+ const c=this.c(id),t=this.c(target),plan=t?.aiAlignmentPlan;
+ const pending=plan?.invitedBy===id,bloc=pending?plan.bloc:c.faction;
+ const route=['central','entente'].includes(bloc)?bloc:'independent';
+ let reason=invitationBlocker(this,id,target,bloc);
+ if(pending){
+  const r=t.politics.diplomacy,left=plan.expires-this.s.day;
+  const status=r?('国策 '+r.steps.length+'/3 · 已筹备 '+(this.s.day-r.since)+' 天 · 民意 '+Math.floor(t.politics.foreign[route])+'%'):'等待对方完成外交审视并启动筹备';
+  const approval=r?.steps.length===3?this.diplomaticTransitionStatus(target).reasons[0]:'';
+  reason=reason||(left<=0?'邀请已到期，等待外交结算':status+' · 邀请剩余 '+left+' 天'+(approval?'。'+approval:''));
+ }else if(!reason){
+  if(t.politics.diplomacy||t.pendingAlignment||plan?.invitedBy)reason='对方已有外交筹备';
+  else if(t.aiAlignmentCooldown>this.s.day)reason='对方仍在外交冷却期';
+  else if(c.pp<50)reason='需要 50 政治力';
+  else{
+   const members=Object.values(this.s.countries).filter(n=>n.faction===bloc&&!n.surrendered&&!n.annexed&&!n.overlord);
+   const avg=members.reduce((n,m)=>n+this.relation(target,m.id),0)/members.length;
+   if(avg<30)reason='对方与阵营平均关系须达到 +30，当前 '+Math.floor(avg);
+  }
+ }
+ return {available:!reason,reason,pending,route,bloc};
+};
+P.inviteAlliance=function(id,target){
+ const offer=this.allianceInvitationStatus(id,target);
+ if(!offer.available)return this.fail(offer.reason);
+ const c=this.c(id),t=this.c(target),day=this.s.day;
+ c.pp-=50;
+ t.aiAlignmentPlan={route:offer.route,invitedBy:id,bloc:c.faction,since:day,ready:day+365,expires:day+1095,reason:c.short+'邀请加入'+this.factionName(c.faction,id)};
+ this.log('diplomacy',t.short+'接受了'+c.short+'的入盟谈判邀请。条约批准前仍未结盟。');
+ return this.ok('入盟谈判已启动，可在国家情报查看筹备进度。');
+};
+function advanceInvitation(g,c){
+ const plan=c.aiAlignmentPlan,p=c.politics;
+ const reason=invitationBlocker(g,plan.invitedBy,c.id,plan.bloc)||(plan.expires<=g.s.day?'邀请到期':'');
+ if(reason){
+  if(p.diplomacy?.route===plan.route)p.diplomacy=null;
+  c.aiAlignmentPlan=null;
+  g.log('diplomacy',c.short+'结束入盟谈判。'+reason+'。');
+  return;
+ }
+ if(!p.diplomacy){if(c.completed.includes('diplomatic_review'))g.realign(c.id,plan.route);return;}
+ if(g.diplomaticTransitionStatus(c.id).available&&g.s.day>=g.s.nextAIAlignmentChange){
+  if(g.ratifyDiplomacy(c.id).ok)g.s.nextAIAlignmentChange=g.s.day+90;
+ }else if(p.foreign[plan.route]<65)g.politicalAction(c.id,'foreign-campaign',plan.route);
+}
 const alliance=P.alliance;P.alliance=function(id,target){const c=this.c(id),t=this.c(target);if(!this.allies(id,target)){const next=c.faction||t.faction||('league_'+id);if(c.faction!==next||t.faction!==next)return this.fail('新的军事阵营须由加入方完成外交三阶段、民意授权与条约批准；改善关系或一次邀请不能跳过。请进入外交转向进程。');}return alliance.call(this,id,target);};
 P.politicalAIFocuses=function(id){const c=this.c(id),p=c.politics;if(!p)return [];if(c.overlord)return this.autonomyAIFocuses?.(id)||[];if(p.civilWar)return ['professional_army','civil_administration'];if(p.reform)return ['political_census',...Array.from({length:4},(_,i)=>'reform_'+p.reform.target+'_'+i),'professional_army','political_compromise','civil_administration'];if(p.diplomacy)return ['unity','diplomatic_review','align_'+p.diplomacy.route,'align_talks_'+p.diplomacy.route,'align_ratify_'+p.diplomacy.route];if(id==='RU'&&c.government==='soviet'&&!p.unionFormed)return ['political_census','reform_socialist_0','reform_socialist_1','reform_socialist_2','soviet_federal_talks','soviet_union_treaty'];return ['political_census'];};
-P.aiAlignmentDiplomacy=function(){const powers=new Map(Object.keys(this.s.countries).map(id=>[id,this.strategicStrength(id)]));for(const c of Object.values(this.s.countries)){if(c.id===this.s.player||c.overlord||c.surrendered||c.annexed)continue;const p=c.politics;if(p.civilWar)continue;if(p.diplomacy){const r=p.diplomacy,assessment=this.aiAlignmentAssessment(c.id,powers);r.adverseChecks=((assessment.route!==r.route&&assessment.gain>=14)||Number.isFinite(assessment.scores?.[r.route])&&assessment.scores[r.route]+14<assessment.stayingScore)?(r.adverseChecks||0)+1:0;if(r.adverseChecks>=3){p.diplomacy=null;c.aiAlignmentPlan=null;this.log('diplomacy',c.short+'在持续评估后取消了已经失去现实基础的外交筹备。');continue;}c.aiAlignmentPlan??={route:r.route,since:r.since,ready:r.since+365,reason:'国内授权与条约协商'};if(this.diplomaticTransitionStatus(c.id).available&&this.s.day>=this.s.nextAIAlignmentChange){this.ratifyDiplomacy(c.id);this.s.nextAIAlignmentChange=this.s.day+90;}else if(this.s.day>=this.s.nextAIAlignmentChange&&p.legitimacy<40&&p.foreign[r.route]>=45&&assessment.route===r.route&&assessment.gain>=20&&this.diplomaticTransitionStatus(c.id,true).available){if(this.ratifyDiplomacy(c.id,true).ok)this.s.nextAIAlignmentChange=this.s.day+90;}else if(p.foreign[r.route]<65)this.politicalAction(c.id,'foreign-campaign',r.route);continue;}const a=this.aiAlignmentAssessment(c.id,powers);if(!a.available||p.civilWar||c.aiAlignmentCooldown>this.s.day){c.aiAlignmentPlan=null;continue;}c.aiAlignmentPlan??={route:a.route,since:this.s.day,ready:this.s.day+365,reason:a.reason};if(c.aiAlignmentPlan.route!==a.route){c.aiAlignmentPlan={route:a.route,since:this.s.day,ready:this.s.day+365,reason:a.reason};continue;}if(c.completed.includes('diplomatic_review')&&c.pp>=100)this.realign(c.id,a.route);}};
+P.aiAlignmentDiplomacy=function(){const powers=new Map(Object.keys(this.s.countries).map(id=>[id,this.strategicStrength(id)]));for(const c of Object.values(this.s.countries)){if(c.aiAlignmentPlan?.invitedBy){advanceInvitation(this,c);continue;}if(c.id===this.s.player||c.overlord||c.surrendered||c.annexed)continue;const p=c.politics;if(p.civilWar)continue;if(p.diplomacy){const r=p.diplomacy,assessment=this.aiAlignmentAssessment(c.id,powers);r.adverseChecks=((assessment.route!==r.route&&assessment.gain>=14)||Number.isFinite(assessment.scores?.[r.route])&&assessment.scores[r.route]+14<assessment.stayingScore)?(r.adverseChecks||0)+1:0;if(r.adverseChecks>=3){p.diplomacy=null;c.aiAlignmentPlan=null;this.log('diplomacy',c.short+'在持续评估后取消了已经失去现实基础的外交筹备。');continue;}c.aiAlignmentPlan??={route:r.route,since:r.since,ready:r.since+365,reason:'国内授权与条约协商'};if(this.diplomaticTransitionStatus(c.id).available&&this.s.day>=this.s.nextAIAlignmentChange){this.ratifyDiplomacy(c.id);this.s.nextAIAlignmentChange=this.s.day+90;}else if(this.s.day>=this.s.nextAIAlignmentChange&&p.legitimacy<40&&p.foreign[r.route]>=45&&assessment.route===r.route&&assessment.gain>=20&&this.diplomaticTransitionStatus(c.id,true).available){if(this.ratifyDiplomacy(c.id,true).ok)this.s.nextAIAlignmentChange=this.s.day+90;}else if(p.foreign[r.route]<65)this.politicalAction(c.id,'foreign-campaign',r.route);continue;}const a=this.aiAlignmentAssessment(c.id,powers);if(!a.available||p.civilWar||c.aiAlignmentCooldown>this.s.day){c.aiAlignmentPlan=null;continue;}c.aiAlignmentPlan??={route:a.route,since:this.s.day,ready:this.s.day+365,reason:a.reason};if(c.aiAlignmentPlan.route!==a.route){c.aiAlignmentPlan={route:a.route,since:this.s.day,ready:this.s.day+365,reason:a.reason};continue;}if(c.completed.includes('diplomatic_review')&&c.pp>=100)this.realign(c.id,a.route);}};
 P.processPolitics=function(){for(const c of Object.values(this.s.countries)){const p=c.politics;this.processCivilConflict(c.id);if(this.s.day<p.nextCheck||c.surrendered||c.annexed)continue;p.nextCheck=this.s.day+30;const war=this.enemies(c.id).length>0;if(c.stability<50||c.treasury<0){this.shiftPoliticalSupport(c.id,'socialist',.5+(war&&c.exhaustion>50?1:0));p.legitimacy=clamp(p.legitimacy-.4);p.militaryLoyalty=clamp(p.militaryLoyalty-(war?.4:.1));}else{p.legitimacy=clamp(p.legitimacy+.2);p.militaryLoyalty=clamp(p.militaryLoyalty+.1);}if(c.development.education>=2&&p.current==='crown')this.shiftPoliticalSupport(c.id,'liberal',.25);p.resistance=clamp(p.resistance-(c.stability>=60?.25:0));if(c.id===this.s.player||c.overlord)continue;
  if(p.civilWar){if(c.treasury>=100)this.civilConflictAction(c.id,'amnesty');continue;}
  if(!p.reform&&c.completed.includes('political_census')&&this.s.day>=p.reformCooldown){const best=Object.keys(p.support).filter(x=>x!==p.current).sort((a,b)=>p.support[b]-p.support[a])[0];if(p.support[best]>=45&&(p.legitimacy<55||p.support[p.current]<40))this.startPoliticalReform(c.id,best,best==='liberal'&&c.government==='monarchy'?'constitutional':undefined);}
@@ -116,6 +180,8 @@ P.processWorldEvents=function(){world.call(this);this.processPolitics();};
 P.aiInvasionAssessment=function(id,target){if(this.c(id).politics?.civilWar)return {available:false,reason:'国内战争与政权巩固优先'};return assessment.call(this,id,target);};
 P.tick=function(){const day=this.s.day;tick.call(this);if(this.s.day!==day){this.processPolitics();this.processAutonomy?.();this.processForeignSupportGrowth();}};
 P.initializeCampaign=function(fresh=false){init.call(this,fresh);if(this.s.politicsVersion!==undefined&&this.s.politicsVersion!==1)throw Error('存档政治制度版本无效');this.s.politicsVersion=1;for(const c of Object.values(this.s.countries)){const old=!c.politics,kind=current(c.government),route=this.currentAlignment(c.id)||'neutral',support=kind==='crown'?{crown:55,liberal:28,socialist:17}:kind==='socialist'?{crown:15,liberal:25,socialist:60}:{crown:25,liberal:58,socialist:17};c.politics??={support,foreign:Object.fromEntries(Object.keys(D.alignments).map(k=>[k,k===route?55:15])),current:kind,economicOrder:kind==='socialist'?'mixed':'market',legitimacy:clamp(55+c.stability*.15),militaryLoyalty:65,resistance:15,reform:null,diplomacy:null,civilWar:null,reformCooldown:0,economicCooldown:0,cooldowns:{},nextCheck:this.s.day+30,nextCrisisCheck:this.s.day+14,sovietSince:c.government==='soviet'?this.s.newsFeed.find(n=>n.key.startsWith('world-russia')&&n.title.includes('苏维埃'))?.day??this.s.day:null,unionFormed:false};const p=c.politics;p.nextCrisisCheck??=this.s.day+14;
+ const invite=c.aiAlignmentPlan;
+ if(invite?.invitedBy!==undefined&&(invite.invitedBy!==this.s.player||c.id===this.s.player||typeof invite.bloc!=='string'||!invite.bloc||invite.route!==(['central','entente'].includes(invite.bloc)?invite.bloc:'independent')||!Number.isInteger(invite.expires)||invite.expires<invite.since))throw Error('存档入盟邀请无效');
  p.foreignGrowthDay??=this.s.day;if(!Number.isInteger(p.foreignGrowthDay)||p.foreignGrowthDay<0||p.foreignGrowthDay>this.s.day)throw Error('存档外交民意结算日期无效');
  const vector=(v,keys)=>v&&keys.every(k=>Number.isFinite(v[k])&&v[k]>=0&&v[k]<=100)&&Object.keys(v).length===keys.length&&Math.abs(Object.values(v).reduce((n,x)=>n+x,0)-100)<.001,plan=(r,keys,max)=>!r||keys.includes(r.target??r.route)&&Number.isInteger(r.since)&&r.since>=0&&r.since<=this.s.day&&Array.isArray(r.steps)&&new Set(r.steps).size===r.steps.length&&r.steps.every(n=>Number.isInteger(n)&&n>=0&&n<=max);
  if(!vector(p.support,Object.keys(D.politicalCurrents))||!vector(p.foreign,Object.keys(D.alignments))||!D.politicalCurrents[p.current]||!['market','mixed','planned'].includes(p.economicOrder)||!['legitimacy','militaryLoyalty','resistance'].every(k=>Number.isFinite(p[k])&&p[k]>=0&&p[k]<=100)||!['reformCooldown','economicCooldown','nextCheck','nextCrisisCheck'].every(k=>Number.isInteger(p[k])&&p[k]>=0)||!p.cooldowns||Array.isArray(p.cooldowns)||Object.values(p.cooldowns).some(v=>!Number.isInteger(v)||v<0)||!plan(p.reform,Object.keys(D.politicalCurrents),3)||p.reform&&!['monarchy','constitutional','republic','soviet'].includes(p.reform.government)||!plan(p.diplomacy,Object.keys(D.alignments),2)||typeof p.unionFormed!=='boolean'||p.sovietSince!==null&&(!Number.isInteger(p.sovietSince)||p.sovietSince<0||p.sovietSince>this.s.day))throw Error('存档政治支持或改革进度无效');

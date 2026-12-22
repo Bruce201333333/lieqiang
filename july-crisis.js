@@ -5,7 +5,7 @@ const P=Game.prototype,copy=x=>JSON.parse(JSON.stringify(x));
 const stages={waiting:'危机尚未开始',sarajevo:'刺杀后的政府回应',diplomacy:'外交与调查', 'ultimatum-pending':'等待最后通牒回应',ultimatum:'奥匈评估是否开战',regional:'奥塞冲突与列强回应','berlin-pending':'等待德国政府决定','petersburg-pending':'等待俄国政府决定',settled:'本轮危机已结束'};
 const source='https://www.bundesarchiv.de/themen-entdecken/online-entdecken/themenbeitraege/deutsche-politik-nach-dem-attentat-von-sarajevo/';
 D.worldNewsActions.push('russian-war','russian-talks','ack-july','balkan-intervention','balkan-restraint');
-const sarajevoContext='维也纳正等待各国政府的回应。调查、调停与军事戒备会影响危机的走向。';
+const sarajevoContext='维也纳向贝尔格莱德施压，柏林支持奥匈，俄国则准备支援塞尔维亚。沿历史路线继续，德奥盟约和宣战条件不变，奥塞冲突将引发第一次世界大战。主动调停可以改变结局。';
 const outcomeTitles={peace:'七月危机和平结束',regional:'七月危机结束：冲突未扩大',major:'七月危机升级为大国战争',changed:'七月危机未发生'};
 function outcomeNotice(outcome,reason){return {title:outcomeTitles[outcome],section:'七月危机结果',julyOutcome:outcome,context:reason,choices:[{label:'知道了',detail:'',action:'ack-july'}]};}
 D.julyReadiness={AH:{stability:50,exhaustion:35,treasury:0,ratio:.9},DE:{stability:60,exhaustion:25,treasury:100,ratio:.9},RU:{stability:45,exhaustion:50,treasury:-150,ratio:.75}};
@@ -22,6 +22,12 @@ P.julyWarConditions=function(a,b){const x=this.c(a),y=this.c(b),truce=this.truce
  ];};
 P.crisisWarAllowed=function(a,b){return this.julyWarConditions(a,b).every(r=>r.met);};
 P.julyInterventionConditions=function(country){const target=country==='DE'?'RU':'AH',rows=this.julyWarConditions(country,target);if(this.allies('DE','AH')){const pair=country==='DE'?['RU','AH']:['RU','DE'];if(!this.c(pair[1]).surrendered&&!this.c(pair[1]).annexed){const blockers=this.julyWarConditions(...pair).filter(r=>['pact','truce','conference','restraint'].includes(r.id)&&!r.met);rows.push(row('allied-protection','盟约涉及的'+this.c(pair[0]).short+'—'+this.c(pair[1]).short+'保护条件',!blockers.length,blockers.length?blockers.map(r=>r.label+'：'+r.value).join('；'):'无额外条约或和谈约束','不借盟约绕过有效条约与和谈',blockers.some(r=>r.temporary)));}}return rows;};
+// The historical route overrides economic hesitation only. Never waive a treaty or a government decision.
+function historicalJuly(g){
+ return g.legalOwner('bosnia')==='AH'&&g.allies('DE','AH')&&!g.atWar('RU','RS')&&
+  ['AH','DE','RU'].every(id=>{const c=g.c(id);return !c.surrendered&&!c.annexed&&!c.overlord&&c.foreignPolicy!=='neutral'&&c.pendingAlignment!=='neutral';})&&
+  ['DE','RU'].every(id=>g.julyInterventionConditions(id).every(r=>r.met));
+}
 P.julyAssessment=function(country,target){const c=this.c(country),t=D.julyReadiness[country],ours=this.coalitionStrength(country),theirs=this.coalitionStrength(target),ratio=ours/Math.max(1,theirs);const rows=[...(country==='AH'?this.julyWarConditions(country,target):this.julyInterventionConditions(country)),
  row('pressure','危机升级压力',this.s.julyCrisis.pressure>=(country==='AH'?2:3),this.s.julyCrisis.pressure,country==='AH'?'至少 2':'至少 3'),
  row('stability',`${c.short}稳定度`,c.stability>=t.stability,Math.round(c.stability)+'%',`至少 ${t.stability}%`),
@@ -29,7 +35,10 @@ P.julyAssessment=function(country,target){const c=this.c(country),t=D.julyReadin
  row('treasury',`${c.short}财政存款`,c.treasury>=t.treasury,Math.floor(c.treasury),`至少 ${t.treasury}`),
  row('strength',`${c.short}联盟实力比`,ratio>=t.ratio,ratio.toFixed(2),`至少 ${t.ratio.toFixed(2)}`)
  ];if(country==='RU')rows.push(row('serbian-interest','俄国仍将塞尔维亚视为可支持的一方',!this.atWar('RU','RS')&&!this.allies('RU','AH'),this.atWar('RU','RS')?'俄塞敌对':this.allies('RU','AH')?'俄奥已结盟':'未与塞尔维亚交战、未与奥匈结盟','俄塞非敌对且俄奥非盟友；不要求塞尔维亚加入协约国'));
- return {country,target,title:`${c.short}对${this.c(target).short}的战争判断`,rows,ready:rows.every(r=>r.met),temporary:rows.some(r=>!r.met&&r.temporary)};};
+ const committed=country!=='RU'&&historicalJuly(this);
+ const applicable=committed?rows.filter(r=>!['stability','exhaustion','treasury','strength'].includes(r.id)):rows;
+ if(committed)applicable.push(row('commitment','七月危机的军事承诺',true,'德奥盟约有效，俄国仍支持塞尔维亚','按历史路线响应，不受短期国力波动影响'));
+ return {country,target,title:`${c.short}对${this.c(target).short}的战争判断`,rows:applicable,ready:applicable.every(r=>r.met),temporary:applicable.some(r=>!r.met&&r.temporary)};};
 P.finishJulyCrisis=function(outcome,reason,assessments=[],report=null){
  const j=this.s.julyCrisis;
  if(j.outcome)return false;
@@ -54,12 +63,12 @@ P.julyRegionalConclusion=function(reason,assessments){
 };
 P.processJulyCrisis=function(){const j=this.s.julyCrisis;
  if(j.phase==='waiting'&&this.s.day>=this.dayForDate('1914-06-28')){if(this.c('AH').surrendered||this.c('AH').annexed||this.c('RS').surrendered||this.c('RS').annexed||this.legalOwner('bosnia')!=='AH'){const changes=['AH','RS'].filter(id=>this.c(id).surrendered||this.c(id).annexed).map(id=>this.c(id).short+(this.c(id).annexed?'已被吞并':'已投降'));if(this.legalOwner('bosnia')!=='AH')changes.push('波斯尼亚主权已不属于奥匈');this.finishJulyCrisis('changed','刺杀事件的前提已改变。'+changes.join('，')+'，萨拉热窝事件没有引发本轮危机。');return;}
-  j.phase='sarajevo';this.s.tension=Math.min(100,this.s.tension+12);this.publishNews('sarajevo',{kind:'historical',date:'1914-06-28',title:'萨拉热窝事件',section:'国际重大事件',place:'萨拉热窝 · 波斯尼亚',history:'1914 年 6 月 28 日，奥匈帝国皇储弗朗茨·斐迪南与妻子索菲在萨拉热窝遇刺身亡。塞尔维亚主权、巴尔干安全与列强承诺随即成为外交焦点。',source,context:sarajevoContext,choices:[{label:'支持国际调查，推动外交调停',detail:'危机压力下降 · 紧张度 −8 · 稳定度 +2 · 关系 +5；不会自动开战',action:'mediate'},{label:'支持强硬回应，提高国家戒备',detail:'危机压力上升 · 紧张度 +8 · 政治力 +20；仍需后续政府决定',action:'firm'}]});return;}
+  j.phase='sarajevo';this.s.tension=Math.min(100,this.s.tension+12);this.publishNews('sarajevo',{kind:'historical',date:'1914-06-28',title:'萨拉热窝事件',section:'国际重大事件',place:'萨拉热窝 · 波斯尼亚',history:'1914 年 6 月 28 日，奥匈帝国皇储弗朗茨·斐迪南与妻子索菲在萨拉热窝遇刺身亡。塞尔维亚主权、巴尔干安全与列强承诺随即成为外交焦点。',source,context:sarajevoContext,choices:[{label:'主动调停，平息危机',detail:'危机压力下降 · 紧张度 −8 · 稳定度 +2 · 关系 +5；本轮危机将和平结束',action:'mediate'},{label:'维持强硬立场，进入最后通牒阶段',detail:'危机压力上升 · 紧张度 +8 · 政治力 +20；仍需后续政府决定',action:'firm'}]});return;}
  if(j.phase==='settled'||!j.nextDay||this.s.day<j.nextDay)return;
  if(j.phase==='diplomacy'){
   if(j.pressure<1)return this.crisisSettlement('政府选择调查与调停，危机压力不足以发出战争最后通牒。');
   const law=this.julyWarConditions('AH','RS');if(law.some(r=>!r.met)){if(law.some(r=>!r.met&&r.temporary)){j.nextDay=this.s.day+1;return;}return this.crisisSettlement('奥塞宣战条件不满足：'+law.filter(r=>!r.met).map(r=>r.label+'（'+r.value+'）').join('；'),[{title:'奥塞宣战条件',rows:law}]);}
-  j.phase='ultimatum-pending';j.nextDay=0;this.publishNews('july-ultimatum',{title:'维也纳的最后通牒',section:'七月危机 · 外交号外',history:'现实历史中，奥匈在七月发出最后通牒并对塞尔维亚宣战；本战役不会按史实日期强制开战。',source,context:'本轮回应决定是否继续施压。塞尔维亚不必预先加入协约国，俄国仍可在实际奥塞冲突后评估是否介入。',choices:this.s.player==='AH'?[{label:'批准对塞尔维亚宣战',detail:'实际宣战；俄国与德国随后分别评估列强回应',action:'austrian-war',war:['AH','RS']},{label:'接受调查，延长外交谈判',detail:'结束本轮危机 · 稳定度 +3 · 紧张度 −12',action:'austrian-talks'}]:[{label:'支持召开列强调停会议',detail:'危机压力 −3 · 紧张度 −8；争取阻止区域战争',action:'conference'},{label:'支持强硬立场，拒绝进一步让步',detail:'危机压力 +1 · 政治力 +15；奥匈仍按实际条件判断',action:'reject-concessions'}]});return;
+  j.phase='ultimatum-pending';j.nextDay=0;this.publishNews('july-ultimatum',{title:'维也纳的最后通牒',section:'七月危机 · 外交号外',history:'现实历史中，奥匈在七月发出最后通牒并对塞尔维亚宣战；本局是否开战取决于政府决定和外交条件。',source,context:'俄国希望遏制奥匈在巴尔干扩张，即使塞尔维亚未结盟也可能出兵。若维也纳开战，德奥盟约仍在且外交条件允许，大战将随之爆发。',choices:this.s.player==='AH'?[{label:'批准对塞尔维亚宣战',detail:'实际宣战；俄国与德国随后分别评估列强回应',action:'austrian-war',war:['AH','RS']},{label:'接受调查，延长外交谈判',detail:'结束本轮危机 · 稳定度 +3 · 紧张度 −12',action:'austrian-talks'}]:[{label:'支持召开列强调停会议',detail:'危机压力 −3 · 紧张度 −8；本轮危机将和平结束',action:'conference'},{label:'支持强硬立场，拒绝进一步让步',detail:'危机压力 +1 · 政治力 +15；历史条件不变，奥匈将在五天后开战',action:'reject-concessions'}]});return;
  }
  if(j.phase==='ultimatum'){const assessment=this.julyAssessment('AH','RS');if(assessment.temporary){j.nextDay=this.s.day+1;return;}if(!assessment.ready)return this.crisisSettlement('奥匈决定不开战：'+assessment.rows.filter(r=>!r.met).map(r=>r.label+'（'+r.value+'；要求'+r.required+'）').join('；'),[assessment]);const r=this.declare('AH','RS',true);if(!r.ok)return this.crisisSettlement(r.message,[assessment]);this.beginJulyRegional(this.warRecord('AH','RS'));return;}
  if(j.phase!=='regional')return;
@@ -76,7 +85,7 @@ P.processJulyCrisis=function(){const j=this.s.julyCrisis;
   const law=this.julyInterventionConditions('DE');if(law.some(r=>!r.met))return this.julyRegionalConclusion('德国受外交条件限制：'+law.filter(r=>!r.met).map(r=>r.label+'（'+r.value+'）').join('；'),[de,ru]);
   j.phase='berlin-pending';j.nextDay=0;this.publishNews('berlin-decision',{title:'柏林的最后决定',section:'欧洲危机 · 政府抉择',history:'现实历史中，俄国动员与德国最后通牒使危机升级；本局由政府选择与实际条约决定。',source,context:'奥塞冲突已发生。德国可决定是否把危机扩大为对俄战争。塞尔维亚迅速战败不会自动取消已经发生的外交危机。',choices:[{label:'批准对俄宣战，履行军事承诺',detail:'德国实际向俄国宣战，现有盟约决定列强参战',action:'german-war',war:['DE','RU']},{label:'拒绝扩大冲突，继续外交谈判',detail:'保持当前战争边界 · 稳定度 +2 · 关系 +3 · 紧张度 −10',action:'limit-war'}]});return;
  }
- if(this.allies('DE','AH')&&de.ready){const r=this.declare('DE','RU',true);if(r.ok){this.finishJulyCrisis('major','德国批准对俄宣战，盟约按实际关系生效。',[de,ru]);return;}}
+ if(this.allies('DE','AH')&&de.ready){const r=this.declare('DE','RU',true);if(r.ok){this.finishJulyCrisis('major','德国向俄国宣战，德奥盟约生效。第一次世界大战爆发。',[de,ru]);return;}}
  if(ru.ready){const r=this.declare('RU','AH',true);if(r.ok){this.finishJulyCrisis('major','俄国决定介入奥塞冲突，对奥匈宣战；塞尔维亚无需预先加入协约国。',[de,ru]);return;}}
  const decisions=[de,ru].map(a=>{
   if(a.country==='DE'&&!this.allies('DE','AH'))return '德国与奥匈没有盟约';
@@ -95,8 +104,16 @@ P.julyCrisisOverview=function(){const j=this.s.julyCrisis,terminal=j.phase==='se
 };
 // A response to an actual Ottoman declaration, independent of the Sarajevo event chain.
 const balkanCountries=new Set(['RS','BG','RO','GR','AL']);
+const balkanInterest='俄国把巴尔干视为黑海出口的屏障，力图阻止奥斯曼向北扩张。即使当地国家未结盟，俄国也可单独出兵。';
+P.balkanWarning=function(attacker,target){
+ if(this.s.historical||attacker!=='OT'||!balkanCountries.has(target)||this.atWar('OT',target)||this.allies('OT',target)||this.c(target).annexed||this.c(target).surrendered||this.c('RU').annexed||this.c('RU').surrendered||this.atWar('RU','OT'))return '';
+ if(this.allies('RU',target))return '潜在风险：俄国可能依盟约支援'+this.c(target).short+'，对奥斯曼参战。';
+ const blocker=interventionBlocker(this,target);
+ return '潜在风险：俄国可能参战，支援'+this.c(target).short+'。'+balkanInterest+
+  (blocker?' 目前受限于'+blocker+'。':'')+' 宣战当天按条约、俄国内政和双方实力重新判断。';
+};
 function interventionBlocker(g,target,notice){
- if(!balkanCountries.has(target)||notice.key!=='declaration-'+g.warRecord('OT',target)?.id)return '原来的入侵战争已经结束';
+ if(!balkanCountries.has(target)||(notice&&notice.key!=='declaration-'+g.warRecord('OT',target)?.id))return '原来的入侵战争已经结束';
  if(g.c(target).surrendered||g.c(target).annexed||g.pendingConference(target))return '受援国已投降或正在和谈';
  if(g.atWar('RU',target))return '俄国正与受援国交战';
  if(g.s.day<g.s.peaceUntil||g.c('RU').neutralUntil>g.s.day)return '仍在和平或中立保护期内';
@@ -116,6 +133,7 @@ function reportBalkanResponse(g,target){
  const notice=war&&g.s.newsFeed.find(item=>item.key==='declaration-'+war.id);
  if(!notice||g.atWar('RU','OT'))return;
  const ru=g.c('RU'),defender=g.c(target).short;
+ notice.context+=' '+balkanInterest;
  notice.history='19 世纪巴尔干危机曾引发俄奥斯曼战争。本次回应依据沙盒局势推演。';
  if(g.s.player==='RU'){
   notice.balkanDefender=target;
